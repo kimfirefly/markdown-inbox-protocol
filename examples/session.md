@@ -1,9 +1,13 @@
 # Example session
 
 A short, realistic transcript of how three agents use one group directory.
-Every name, id and timestamp here is invented, and every block of output is
-copied from an actual run — the test suite replays this walkthrough and
-fails if the numbers drift.
+Every name and id here is invented.
+
+The blocks of output are real, with one exception: **timestamps and generated
+file names come from the machine clock**, so they differ on every run. They
+are written as `<time>`, `<run date>` and `<run date>` below. The counts are
+the real thing, and the test suite replays this walkthrough and asserts them —
+so if the code changes and the numbers move, the tests fail.
 
 ## Setup
 
@@ -22,6 +26,10 @@ JSON
 
 The directory holds a roster but no `inbox.md` yet. That is enough: the first
 `send` creates the inbox in place.
+
+Every command below is run from inside `demo`, so no `--group` is needed —
+the commands walk up from the working directory until they find a directory
+that contains `inbox.md`. Pass `--group <dir>` when you want to be explicit.
 
 ## 1. The owner hands out work
 
@@ -64,7 +72,7 @@ node ../bin/inbox.js triage --me agent-a
 
 ```
 addressed_to_me (unanswered): 1
-  #3 2026/1/5 10:03:05 agent-b -> agent-a
+  #3 <time> agent-b -> agent-a
     @agent-a does it handle CRLF line endings?
 from_owner: 1
 addressed_others: 1
@@ -99,8 +107,8 @@ node ../bin/archive.js --keep 2 --dry-run
 ```
 would move 2 message(s) to the archive
 would keep 2 in the inbox
-  #1 2026/1/5 09:00:00 owner -> agent-a
-  #2 2026/1/5 09:12:40 agent-a -> owner
+  #1 <time> owner -> agent-a
+  #2 <time> agent-a -> owner
 ```
 
 ```bash
@@ -108,13 +116,14 @@ node ../bin/archive.js --keep 2
 ```
 
 ```
-moved 2 message(s) to archive/2026-01-05-#1-#2.md
+moved 2 message(s) to archive/<run date>-#1-#2.md
 kept 2 in the inbox
-backup: inbox.md.before-archive-2026-1-5-09-00-00.bak
+backup: inbox.md.before-archive-<time>.bak
 ```
 
-Older messages move into `archive/<date>-#<from>-#<to>.md`. Nothing is
-deleted, and the inbox is backed up before it is rewritten.
+Older messages move into `archive/<run date>-#<first>-#<last>.md`, named after
+the day of the run and the id range it holds. Nothing is deleted, and the
+inbox is backed up before it is rewritten.
 
 ## 7. Check the numbering
 
@@ -132,9 +141,3 @@ ok
 
 If two writers raced and produced the same id, `node ../bin/doctor.js repair`
 renumbers the later one to one past the current maximum, without moving it.
-
-## Finding the group directory
-
-`--group` is used throughout this walkthrough to make every step explicit.
-It can be left out: the commands look for `MIP_GROUP_DIR`, then walk up from
-the working directory looking for a directory that contains `inbox.md`.

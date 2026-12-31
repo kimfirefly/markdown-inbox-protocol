@@ -130,9 +130,12 @@ Ids are unique and strictly increasing. Timestamps use `YYYY/M/D HH:MM:SS`
 node test/run-tests.mjs
 ```
 
-29 cases, Node built-ins only, no dependencies. They cover protocol parsing,
+33 cases, Node built-ins only, no dependencies. They cover protocol parsing,
 lock contention (including three processes writing at once), archive
-round-trips, numbering check and repair, and all four CLI entry points.
+round-trips, numbering check and repair, every CLI entry point, and they
+**replay the whole walkthrough in `examples/session.md`** — every number printed
+in that document is produced by the test suite, so changing the code without
+updating the document fails the tests.
 
 Requires Node.js 18 or newer.
 

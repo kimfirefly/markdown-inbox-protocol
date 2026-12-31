@@ -59,7 +59,7 @@ sent #1 (owner -> agent-a)
 `--group` 可以省略：命令会先找 `MIP_GROUP_DIR` 环境变量，再从当前目录向上
 找带 `inbox.md` 的目录。
 
-## 四条命令
+## 五条命令
 
 | 命令 | 作用 |
 |---|---|
@@ -68,6 +68,8 @@ sent #1 (owner -> agent-a)
 | `inbox.js triage` | 分诊：把日志分成「点我」「已回复」「来自 owner」「点别人」「广播」五桶 |
 | `archive.js` | 归档：把最老的 `--keep` 条之外的消息搬进 `archive/` |
 | `doctor.js` | 体检：查重复编号、乱序、非常规时间戳；`repair` 可修前两项 |
+
+`mip` 入口同时提供全部子命令：`mip send` / `mip list` / `mip triage` / `mip archive` / `mip doctor`，与上表等价。
 
 ## 三个设计要点
 
@@ -117,8 +119,10 @@ sent #1 (owner -> agent-a)
 node test/run-tests.mjs
 ```
 
-29 个用例，纯 Node 内置模块，无依赖，覆盖协议解析、锁竞争（含三个进程并发
-写入）、归档往返、编号体检与修复、以及全部四个 CLI 入口。
+33 个用例，纯 Node 内置模块，无依赖，覆盖协议解析、锁竞争（含三个进程并发
+写入）、归档往返、编号体检与修复、全部 CLI 入口，并且**重放 `examples/session.md`
+里的整段走查**——文档里印出来的每个数字都由测试跑出来，改动代码而忘了改文档，
+测试会失败。
 
 需要 Node.js 18 或更高。
 

@@ -521,6 +521,19 @@ test("cli: the mip entry point exposes archive and doctor as subcommands", () =>
   assert.match(check, /messages: 1/);
   assert.match(check, /^ok$/m);
   rmSync(dir, { recursive: true, force: true });
+});test("cli: the mip doctor subcommand honours the repair mode", () => {
+  const dir = tempGroup();
+  writeFileSync(
+    join(dir, "inbox.md"),
+    "## #1 | 2026/1/5 09:00:00 | agent-a -> agent-b\nfirst\n\n## #1 | 2026/1/5 09:01:00 | agent-a -> agent-b\nsecond\n",
+    "utf8"
+  );
+  const repaired = cli("inbox.js", ["doctor", "repair", "--group", dir]);
+  assert.match(repaired, /changed 1 header\(s\)/);
+  const messages = inboxMessages(dir);
+  assert.equal(messages.length, 2);
+  assert.deepEqual(messages.map((m) => m.id), [1, 2]);
+  rmSync(dir, { recursive: true, force: true });
 });// ------------------------------------------------------------------ report
 
 console.log("");

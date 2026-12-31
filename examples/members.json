@@ -1,0 +1,8 @@
+{
+  "members": [
+    { "name": "agent-a", "role": "implementer" },
+    { "name": "agent-b", "role": "reviewer" },
+    { "name": "agent-c", "role": "implementer" },
+    { "name": "owner", "role": "project owner", "owner": true }
+  ]
+}

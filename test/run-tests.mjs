@@ -436,7 +436,87 @@ test("cli: the shipped example group parses and lists", () => {
   assert.match(triageOut, /total: 5/);
 });
 
-// ------------------------------------------------------------------ report
+// The walkthrough in examples/session.md is executed here, so the numbers
+// printed in that document cannot drift away from what the code does.
+test("cli: the session walkthrough in examples/session.md reproduces", () => {
+  const dir = tempGroup();
+
+  const s1 = cli("inbox.js", [
+    "send", "--from", "owner", "--to", "agent-a",
+    "--text", "Please implement the parser and report back when it is done.",
+    "--group", dir,
+  ]);
+  assert.match(s1, /sent #1 \(owner -> agent-a\)/);
+
+  const s2 = cli("inbox.js", [
+    "send", "--from", "agent-a", "--to", "owner",
+    "--text", "Parser implemented. All cases pass, including the empty-input case.",
+    "--group", dir,
+  ]);
+  assert.match(s2, /sent #2 \(agent-a -> owner\)/);
+
+  const s3 = cli("inbox.js", [
+    "send", "--from", "agent-b", "--to", "agent-a",
+    "--text", "@agent-a does it handle CRLF line endings?",
+    "--group", dir,
+  ]);
+  assert.match(s3, /sent #3 \(agent-b -> agent-a\)/);
+
+  const triage1 = cli("inbox.js", ["triage", "--me", "agent-a", "--group", dir]);
+  assert.match(triage1, /addressed_to_me \(unanswered\): 1/);
+  assert.match(triage1, /from_owner: 1/);
+  assert.match(triage1, /total: 3/);
+
+  const s4 = cli("inbox.js", [
+    "send", "--from", "agent-a", "--to", "agent-b",
+    "--text", "@agent-b yes, CRLF is handled. I added a test for it.",
+    "--group", dir,
+  ]);
+  assert.match(s4, /sent #4 \(agent-a -> agent-b\)/);
+
+  const triage2 = cli("inbox.js", ["triage", "--me", "agent-a", "--group", dir]);
+  assert.match(triage2, /addressed_to_me \(unanswered\): 0/);
+
+  const dry = cli("archive.js", ["--keep", "2", "--dry-run", "--group", dir]);
+  assert.match(dry, /would move 2 message\(s\)/);
+  assert.match(dry, /would keep 2 in the inbox/);
+
+  cli("archive.js", ["--keep", "2", "--group", dir]);
+  const check = cli("doctor.js", ["check", "--group", dir]);
+  assert.match(check, /messages: 2/);
+  assert.match(check, /duplicate ids: 0/);
+  assert.match(check, /^ok$/m);
+
+  rmSync(dir, { recursive: true, force: true });
+});
+
+test("cli: a new group can be bootstrapped in place", () => {
+  const parent = mkdtempSync(join(tmpdir(), "mip-boot-"));
+  const dir = join(parent, "demo");
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(
+    join(dir, "members.json"),
+    JSON.stringify({ members: [{ name: "owner", role: "owner", owner: true }] }),
+    "utf8"
+  );
+  const out = cli(
+    "inbox.js",
+    ["send", "--from", "owner", "--to", "owner", "--text", "first message"],
+    dir
+  );
+  assert.match(out, /sent #1 \(owner -> owner\)/);
+  rmSync(parent, { recursive: true, force: true });
+});
+test("cli: the mip entry point exposes archive and doctor as subcommands", () => {
+  const dir = tempGroup();
+  cli("inbox.js", ["send", "--from", "agent-a", "--to", "agent-b", "--text", "hello", "--group", dir]);
+  const dry = cli("inbox.js", ["archive", "--keep", "0", "--dry-run", "--group", dir]);
+  assert.match(dry, /would move 1 message\(s\)/);
+  const check = cli("inbox.js", ["doctor", "check", "--group", dir]);
+  assert.match(check, /messages: 1/);
+  assert.match(check, /^ok$/m);
+  rmSync(dir, { recursive: true, force: true });
+});// ------------------------------------------------------------------ report
 
 console.log("");
 console.log(`${passed} passed, ${failures.length} failed`);

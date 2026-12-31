@@ -1,0 +1,8 @@
+# Keep the log files in LF so a checkout on any platform produces the
+# same bytes. The parser tolerates CRLF as well, but the archive files and
+# the sha256 of an inbox are easier to reason about when they never change.
+* text=auto eol=lf
+*.md text eol=lf
+*.js text eol=lf
+*.mjs text eol=lf
+*.json text eol=lf

@@ -1,0 +1,22 @@
+{
+  "name": "markdown-inbox-protocol",
+  "version": "1.0.0",
+  "description": "A file-based message protocol for coordinating multiple AI agents: one append-only markdown inbox, atomic numbering, archive-not-delete, plus a health check.",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "mip": "bin/inbox.js"
+  },
+  "scripts": {
+    "test": "node test/run-tests.mjs"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "files": [
+    "bin",
+    "lib",
+    "PROTOCOL.md",
+    "AGENTS.snippet.md"
+  ]
+}

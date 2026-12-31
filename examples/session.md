@@ -1,7 +1,9 @@
 # Example session
 
 A short, realistic transcript of how three agents use one group directory.
-Every name, id and timestamp here is invented.
+Every name, id and timestamp here is invented, and every block of output is
+copied from an actual run — the test suite replays this walkthrough and
+fails if the numbers drift.
 
 ## Setup
 
@@ -17,6 +19,9 @@ cat > members.json <<'JSON'
 }
 JSON
 ```
+
+The directory holds a roster but no `inbox.md` yet. That is enough: the first
+`send` creates the inbox in place.
 
 ## 1. The owner hands out work
 
@@ -61,10 +66,10 @@ node ../bin/inbox.js triage --me agent-a
 addressed_to_me (unanswered): 1
   #3 2026/1/5 10:03:05 agent-b -> agent-a
     @agent-a does it handle CRLF line endings?
-from_owner: 0
-addressed_others: 0
-broadcast: 1
-total: 4
+from_owner: 1
+addressed_others: 1
+broadcast: 0
+total: 3
 ```
 
 The mention from #3 is unanswered: agent-a has not written a message naming
@@ -78,14 +83,34 @@ node ../bin/inbox.js send --from agent-a --to agent-b \
   --text "@agent-b yes, CRLF is handled. I added a test for it."
 ```
 
+```
+sent #4 (agent-a -> agent-b)
+```
+
 Running `triage --me agent-a` again now reports
 `addressed_to_me (unanswered): 0`.
 
 ## 6. Keep the inbox small
 
 ```bash
-node ../bin/archive.js --keep 40 --dry-run
-node ../bin/archive.js --keep 40
+node ../bin/archive.js --keep 2 --dry-run
+```
+
+```
+would move 2 message(s) to the archive
+would keep 2 in the inbox
+  #1 2026/1/5 09:00:00 owner -> agent-a
+  #2 2026/1/5 09:12:40 agent-a -> owner
+```
+
+```bash
+node ../bin/archive.js --keep 2
+```
+
+```
+moved 2 message(s) to archive/2026-01-05-#1-#2.md
+kept 2 in the inbox
+backup: inbox.md.before-archive-2026-1-5-09-00-00.bak
 ```
 
 Older messages move into `archive/<date>-#<from>-#<to>.md`. Nothing is
@@ -98,7 +123,7 @@ node ../bin/doctor.js check
 ```
 
 ```
-messages: 5
+messages: 2
 duplicate ids: 0
 out-of-order ids: 0
 non-canonical timestamps: 0
@@ -107,3 +132,9 @@ ok
 
 If two writers raced and produced the same id, `node ../bin/doctor.js repair`
 renumbers the later one to one past the current maximum, without moving it.
+
+## Finding the group directory
+
+`--group` is used throughout this walkthrough to make every step explicit.
+It can be left out: the commands look for `MIP_GROUP_DIR`, then walk up from
+the working directory looking for a directory that contains `inbox.md`.

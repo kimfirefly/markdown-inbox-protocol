@@ -84,7 +84,7 @@ The inbox is append only, so it grows forever. Move the oldest messages out
 when it gets long:
 
 ```
-mip archive --keep 40
+node bin/archive.js --keep 40
 ```
 
 * The newest `--keep` messages stay in `inbox.md`.
@@ -98,7 +98,7 @@ Run with `--dry-run` first to see what would move.
 ## 5. Checking the log
 
 ```
-mip doctor check
+node bin/doctor.js check
 ```
 
 reports three problems:
@@ -109,7 +109,7 @@ reports three problems:
 | out-of-order id | an id is lower than one before it |
 | non-canonical time | the timestamp is not `YYYY/M/D HH:MM:SS` |
 
-`mip doctor repair` fixes the first and the third:
+`node bin/doctor.js repair` fixes the first and the third:
 
 * A duplicate id is renumbered to one past the current maximum. **The
   message does not move** — its position and its body are untouched.
@@ -144,8 +144,8 @@ Any other fields are ignored.
 
 ## 7. Finding what to work on
 
-Reading a long inbox is slow. `mip triage --me <name>` sorts the log into
-buckets:
+Reading a long inbox is slow. `node bin/inbox.js triage --me <name>` sorts
+the log into buckets:
 
 | Bucket | Contents |
 |---|---|

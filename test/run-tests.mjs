@@ -80,6 +80,17 @@ test("protocol: messages parse back into id, time, from, to and body", () => {
   assert.equal(m.body, "first line\nsecond line");
 });
 
+test("protocol: CRLF line endings are still parsed as headers", () => {
+  const text =
+    "## #7 | 2026/3/4 08:09:10 | agent-a -> agent-b\r\nfirst line\r\nsecond line\r\n";
+  const messages = parseMessages(text);
+  assert.equal(messages.length, 1);
+  assert.equal(messages[0].id, 7);
+  assert.equal(messages[0].from, "agent-a");
+  assert.equal(messages[0].to, "agent-b");
+  assert.equal(messages[0].body, "first line\nsecond line");
+});
+
 test("protocol: next id is one past the highest, not the count", () => {
   const text = "## #3 | 2026/1/1 00:00:00 | a -> b\nx\n\n## #9 | 2026/1/1 00:00:01 | a -> b\ny\n";
   assert.equal(nextId(text), 10);

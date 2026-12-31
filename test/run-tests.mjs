@@ -481,7 +481,12 @@ test("cli: the session walkthrough in examples/session.md reproduces", () => {
   assert.match(dry, /would move 2 message\(s\)/);
   assert.match(dry, /would keep 2 in the inbox/);
 
-  cli("archive.js", ["--keep", "2", "--group", dir]);
+  const archived = cli("archive.js", ["--keep", "2", "--group", dir]);
+  // The archive file is named after the run day and the id range it holds.
+  assert.match(archived, /moved 2 message\(s\) to archive\/\d{4}-\d{2}-\d{2}-#1-#2\.md/);
+  // The backup sits next to the inbox and is named after the run time.
+  assert.match(archived, /backup: .*inbox\.md\.before-archive-[^\s]+\.bak/);
+
   const check = cli("doctor.js", ["check", "--group", dir]);
   assert.match(check, /messages: 2/);
   assert.match(check, /duplicate ids: 0/);

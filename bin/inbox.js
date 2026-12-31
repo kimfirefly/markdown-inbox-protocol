@@ -164,7 +164,7 @@ if (command === "archive") {
 if (command === "doctor") {
   const { check, repair } = await import("../lib/doctor.js");
   const groupDir = resolveGroupDir(args);
-  const mode = typeof args.mode === "string" ? args.mode : "check";
+  const mode = args._[1] ?? (typeof args.mode === "string" ? args.mode : "check");
   if (mode === "check") {
     const report = check(readInbox(groupDir));
     if (args.json) {

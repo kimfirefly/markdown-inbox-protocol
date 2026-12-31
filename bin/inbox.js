@@ -47,10 +47,12 @@ function parseArgs(argv) {
 
 function usage(code = 1) {
   console.error(`usage:
-  node bin/inbox.js send   --from NAME --to NAME (--file PATH | --text STRING) [--group DIR]
-  node bin/inbox.js list   [--tail N] [--since ID] [--all] [--json]
-  node bin/inbox.js triage --me NAME [--json]
-  node bin/inbox.js roster [--json]`);
+  node bin/inbox.js send    --from NAME --to NAME (--file PATH | --text STRING) [--group DIR]
+  node bin/inbox.js list    [--tail N] [--since ID] [--all] [--json]
+  node bin/inbox.js triage  --me NAME [--json]
+  node bin/inbox.js archive [--keep N] [--dry-run] [--group DIR]
+  node bin/inbox.js doctor  [check|repair] [--dry-run] [--json] [--group DIR]
+  node bin/inbox.js roster  [--json]`);
   process.exit(code);
 }
 
@@ -75,7 +77,7 @@ if (command === "send") {
     process.exit(1);
   }
 
-  const groupDir = ensureGroupDir(resolveGroupDir(args));
+  const groupDir = ensureGroupDir(resolveGroupDir({ ...args, create: true }));
   const known = rosterNames(groupDir);
   if (known && !known.has(from)) {
     console.error(`sender "${from}" is not in the roster`);
@@ -137,7 +139,65 @@ if (command === "triage") {
   process.exit(0);
 }
 
-if (command === "roster") {
+if (command === "archive") {
+  const { runArchive, planArchive } = await import("../lib/archive.js");
+  const keep = typeof args.keep === "string" ? Number(args.keep) : 40;
+  if (!Number.isInteger(keep) || keep < 0) {
+    console.error("--keep must be a non-negative integer");
+    process.exit(1);
+  }
+  const groupDir = resolveGroupDir(args);
+  if (args["dry-run"]) {
+    const plan = planArchive(readInbox(groupDir), keep);
+    console.log("would move " + plan.movedCount + " message(s) to the archive");
+    console.log("would keep " + plan.retained.length + " in the inbox");
+    for (const m of plan.moved) console.log("  #" + m.id + " " + m.from + " -> " + m.to);
+    process.exit(0);
+  }
+  const result = withLock(groupDir, () => runArchive(groupDir, { keep }));
+  console.log("moved " + result.moved + " message(s) to archive/" + (result.file ?? ""));
+  console.log("kept " + result.retained + " in the inbox");
+  if (result.backup) console.log("backup: " + result.backup);
+  process.exit(0);
+}
+
+if (command === "doctor") {
+  const { check, repair } = await import("../lib/doctor.js");
+  const groupDir = resolveGroupDir(args);
+  const mode = typeof args.mode === "string" ? args.mode : "check";
+  if (mode === "check") {
+    const report = check(readInbox(groupDir));
+    if (args.json) {
+      console.log(JSON.stringify(report, null, 2));
+    } else {
+      console.log("messages: " + report.total);
+      console.log("duplicate ids: " + report.duplicates.length);
+      for (const d of report.duplicates) console.log("  #" + d.id + " appears " + d.count + " times");
+      console.log("out-of-order ids: " + report.outOfOrder.length);
+      for (const d of report.outOfOrder) console.log("  #" + d.id + " follows #" + d.previous);
+      console.log("non-canonical timestamps: " + report.badTime.length);
+      for (const item of report.badTime) console.log("  #" + item.id + " " + item.time);
+      console.log(report.ok ? "ok" : "problems found");
+    }
+    process.exit(report.ok ? 0 : 1);
+  }
+  if (mode === "repair") {
+    const result = withLock(groupDir, () => repair(groupDir, { dryRun: Boolean(args["dry-run"]) }));
+    if (args["dry-run"]) {
+      console.log("would change " + result.changed + " header(s)");
+      for (const x of result.renumbered ?? []) console.log("  #" + x.from + " -> #" + x.to);
+      for (const x of result.retimed ?? []) console.log("  #" + x.id + " " + x.from + " -> " + x.to);
+      process.exit(0);
+    }
+    console.log("changed " + result.changed + " header(s)");
+    for (const x of result.renumbered ?? []) console.log("  #" + x.from + " -> #" + x.to);
+    for (const x of result.retimed ?? []) console.log("  #" + x.id + " " + x.from + " -> " + x.to);
+    if (result.backup) console.log("backup: " + result.backup);
+    process.exit(0);
+  }
+  console.error("usage: node bin/inbox.js doctor [check|repair] [--dry-run] [--json]");
+  process.exit(1);
+}if (command === "roster") {
   const groupDir = resolveGroupDir(args);
   const roster = readRoster(groupDir);
   if (args.json) {
